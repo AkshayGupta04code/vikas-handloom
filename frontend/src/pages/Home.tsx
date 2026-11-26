@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
-import { useAuth } from '../auth/AuthContext'
 import type { Category, Product, ProductPage } from '../lib/types'
-import { BUSINESS, fmt, telLink } from '../lib/business'
 import ProductCard from '../components/ProductCard'
 import SearchBar from '../components/SearchBar'
 import { CategoryCard } from './Categories'
@@ -44,9 +42,8 @@ function Row({ title, q, link }: { title: string; q: string; link: string }) {
 }
 
 export default function Home() {
-  const { session } = useAuth()
   const [cats, setCats] = useState<Category[]>([])
-  useEffect(() => { if (session) api<Category[]>('/api/categories').then(setCats).catch(() => {}) }, [session])
+  useEffect(() => { api<Category[]>('/api/categories').then(setCats).catch(() => {}) }, [])
 
   return (
     <>
@@ -103,19 +100,11 @@ export default function Home() {
         </div>
       </section>
 
-      {session ? (
-        <>
-          <section className="container-x mt-14"><div className="mb-4 flex items-end justify-between"><h2 className="text-2xl font-semibold sm:text-3xl">Shop by category</h2><Link to="/categories" className="text-sm text-maroon underline">All categories</Link></div>
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">{cats.slice(0, 8).map((c, i) => <CategoryCard key={c.id} c={c} i={i} />)}</div></section>
-          <Row title="Featured products" q="featured=true" link="/shop?featured=true" />
-          <Row title="New arrivals" q="newArrival=true" link="/shop?newArrival=true" />
-          <Row title="Popular collections" q="popular=true" link="/shop?popular=true" />
-        </>
-      ) : (
-        <section className="container-x mt-14"><div className="flex flex-wrap items-center justify-between gap-4 rounded-[28px] bg-maroon-dark p-6 sm:p-8">
-          <p className="max-w-xl text-white/80">Catalogue access is issued by the shop. Call to get your username and password.</p>
-          <div className="flex flex-wrap gap-3"><Link to="/login" className="btn-gold">Login</Link><a href={telLink(BUSINESS.general[0])} className="btn border border-white/60 text-white hover:bg-white hover:text-maroon">Call {fmt(BUSINESS.general[0])}</a></div></div></section>
-      )}
+      <section className="container-x mt-14"><div className="mb-4 flex items-end justify-between"><h2 className="text-2xl font-semibold sm:text-3xl">Shop by category</h2><Link to="/categories" className="text-sm text-maroon underline">All categories</Link></div>
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-4">{cats.slice(0, 8).map((c, i) => <CategoryCard key={c.id} c={c} i={i} />)}</div></section>
+      <Row title="Featured products" q="featured=true" link="/shop?featured=true" />
+      <Row title="New arrivals" q="newArrival=true" link="/shop?newArrival=true" />
+      <Row title="Popular collections" q="popular=true" link="/shop?popular=true" />
       <div className="h-16" />
     </>
   )

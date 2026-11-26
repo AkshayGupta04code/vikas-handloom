@@ -1,21 +1,20 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
-import { useAuth } from '../auth/AuthContext'
 import type { Suggestion } from '../lib/types'
 
 export default function SearchBar({ className = '', initial = '' }: { className?: string; initial?: string }) {
   const [q, setQ] = useState(initial)
   const [sugs, setSugs] = useState<Suggestion[]>([])
   const [open, setOpen] = useState(false)
-  const nav = useNavigate(); const { session } = useAuth()
+  const nav = useNavigate()
   const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (!session || q.trim().length < 2) { setSugs([]); return }
+    if (q.trim().length < 2) { setSugs([]); return }
     const t = setTimeout(() => api<Suggestion[]>(`/api/search/suggest?q=${encodeURIComponent(q)}`).then(setSugs).catch(() => setSugs([])), 200)
     return () => clearTimeout(t)
-  }, [q, session])
+  }, [q])
   useEffect(() => { const h = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false); document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h) }, [])
 
   const go = (e?: FormEvent) => { e?.preventDefault(); setOpen(false); nav(`/shop?q=${encodeURIComponent(q.trim())}`) }

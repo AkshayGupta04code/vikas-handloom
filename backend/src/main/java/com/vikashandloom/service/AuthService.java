@@ -37,30 +37,16 @@ public class AuthService {
         String key = username.toLowerCase() + "|" + ip;
         if (limiter.blocked(key)) throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Too many failed attempts. Try again in 15 minutes.");
         AppUser u = users.findByUsername(username.trim()).orElse(null);
-        boolean ok = encoder.matches(password, u != null ? u.getPasswordHash() : dummyHash) && u != null;
+        boolean ok = encoder.matches(password, u != null ? u.getPasswordHash() : dummyHash) && u != null && u.getRole() == Role.ADMIN;
         if (!ok) {
             limiter.failure(key);
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid username or password.");
         }
         Instant now = Instant.now();
-        // Start the usage window on first login (customers only) - re-logging in never extends it.
-        if (u.getRole() == Role.CUSTOMER && u.getFirstLoginAt() == null && u.isEnabled()
-                && (u.getActiveFrom() == null || !now.isBefore(u.getActiveFrom()))
-                && (u.getExpiresAt() == null || now.isBefore(u.getExpiresAt()))) {
-            u.setFirstLoginAt(now);
-        }
-        if (!u.isUsableAt(now)) {
-            String s = u.statusAt(now);
-            String msg = switch (s) {
-                case "SCHEDULED" -> "Your access has not started yet. Please contact VIKAS HANDLOOM.";
-                case "EXPIRED" -> "Your access period has ended. Please contact VIKAS HANDLOOM for new credentials.";
-                default -> "This account has been disabled. Please contact VIKAS HANDLOOM.";
-            };
-            throw new ApiException(HttpStatus.FORBIDDEN, msg);
-        }
+        if (!u.isUsableAt(now)) throw new ApiException(HttpStatus.FORBIDDEN, "This admin account is disabled.");
         limiter.success(key);
         Instant exp = u.effectiveExpiry();
-        Instant cap = now.plus(u.getRole() == Role.ADMIN ? 8 : 24, ChronoUnit.HOURS);
+        Instant cap = now.plus(8, ChronoUnit.HOURS);
         if (exp == null || exp.isAfter(cap)) exp = cap;
         u.setLastLoginAt(now);
         users.save(u);

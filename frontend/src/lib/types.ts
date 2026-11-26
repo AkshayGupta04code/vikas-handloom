@@ -9,10 +9,4 @@ export interface Category { id: number; slug: string; name: string; group: strin
 export interface Filters { colors: string[]; patterns: string[]; sizes: string[]; designs: string[] }
 export interface Suggestion { type: 'product' | 'category'; label: string; id: number; slug?: string }
 export interface Template { id: number; kind: string; name: string; mediaId: number; maskJson?: string; active: boolean }
-export interface CustomerUser {
-  id: number; username: string; status: 'ACTIVE' | 'EXPIRED' | 'DISABLED' | 'SCHEDULED'; enabled: boolean
-  activeFrom?: string; expiresAt?: string; effectiveExpiry?: string; usageMinutes?: number | null
-  firstLoginAt?: string; lastLoginAt?: string; note?: string; createdAt: string; remainingSeconds?: number | null
-}
-export interface Issued { user: CustomerUser; username: string; password: string }
 export type Settings = Record<string, string>

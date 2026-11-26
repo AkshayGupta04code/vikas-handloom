@@ -65,7 +65,7 @@ public class DataSeeder implements CommandLineRunner {
                 log.warn(" Shown once. Set ADMIN_PASSWORD env var to choose your own.");
                 log.warn("==========================================================");
             } else log.info("Admin account '{}' created from ADMIN_PASSWORD.", props.adminUsername());
-        } else if (pw != null && !pw.isBlank() && !encoder.matches(pw, admin.getPasswordHash())) {
+        } else if (admin.getPasswordChangedAt() == null && pw != null && !pw.isBlank() && !encoder.matches(pw, admin.getPasswordHash())) {
             admin.setPasswordHash(encoder.encode(pw));
             users.save(admin);
             log.info("Admin password updated from ADMIN_PASSWORD.");

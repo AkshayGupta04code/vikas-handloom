@@ -17,11 +17,11 @@ public class MediaController {
     private final MediaService media;
     public MediaController(MediaService media) { this.media = media; }
 
-    /** Authenticated only. Customers always receive a downscaled watermarked copy; only admins may request the original. */
+    /** Public. Visitors always receive a downscaled watermarked copy; only a logged-in admin may request the original. */
     @GetMapping("/{id}")
     public ResponseEntity<byte[]> get(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean original,
                                       @AuthenticationPrincipal AuthUser me) throws IOException {
-        var s = media.serve(id, original && me.role() == Role.ADMIN);
+        var s = media.serve(id, original && me != null && me.role() == Role.ADMIN);
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(s.contentType()))
                 .cacheControl(CacheControl.noStore())
                 .header("Content-Disposition", "inline; filename=\"image\"")

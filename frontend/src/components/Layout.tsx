@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { BUSINESS, fmt, mapsLink, telLink, waLink } from '../lib/business'
 import { getPublicSettings } from '../lib/api'
@@ -13,25 +13,15 @@ export function Logo({ light = false }: { light?: boolean }) {
   )
 }
 
-function Countdown() {
-  const { remainingMs, session } = useAuth()
-  if (!session || session.role === 'ADMIN' || remainingMs === null) return null
-  const s = Math.max(0, Math.floor(remainingMs / 1000))
-  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60)
-  const text = d > 0 ? `${d}d ${h}h left` : h > 0 ? `${h}h ${m}m left` : `${m}m ${String(s % 60).padStart(2, '0')}s left`
-  return <span className={`rounded-full px-3 py-1 text-xs font-medium ${s < 600 ? 'bg-red-100 text-red-700' : 'bg-gold/15 text-gold'}`} title="Time remaining on your access">&#9201; {text}</span>
-}
-
 const NAV = [['/', 'Home'], ['/shop', 'Shop'], ['/categories', 'Categories'], ['/showroom', 'Virtual Preview'], ['/about', 'About'], ['/contact', 'Contact']] as const
 
 export default function Layout() {
-  const { session, logout } = useAuth()
+  const { session } = useAuth()
   const [open, setOpen] = useState(false)
-  const loc = useLocation(); const nav = useNavigate()
+  const loc = useLocation()
   const [announcement, setAnn] = useState('')
   useEffect(() => { setOpen(false); window.scrollTo(0, 0) }, [loc.pathname])
   useEffect(() => { getPublicSettings().then((s) => setAnn(s.announcement ?? '')).catch(() => {}) }, [])
-  const doLogout = async () => { await logout(); nav('/') }
   const link = ({ isActive }: { isActive: boolean }) => `rounded-full px-3 py-1.5 text-sm transition ${isActive ? 'bg-maroon text-white' : 'hover:bg-linen'}`
 
   return (
@@ -43,8 +33,6 @@ export default function Layout() {
           <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">{NAV.map(([to, l]) => <NavLink key={to} to={to} end={to === '/'} className={link}>{l}</NavLink>)}
             {session?.role === 'ADMIN' && <NavLink to="/admin" className={link}>Admin</NavLink>}</nav>
           <div className="flex items-center gap-2">
-            <Countdown />
-            {session ? <button className="btn-outline !py-1.5" onClick={doLogout}>Logout</button> : <Link to="/login" className="btn-primary !py-1.5">Login</Link>}
             <button className="btn-ghost !px-3 lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>{open ? <>&#10005;</> : <>&#9776;</>}</button>
           </div>
         </div>

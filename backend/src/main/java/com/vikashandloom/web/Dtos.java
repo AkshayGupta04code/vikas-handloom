@@ -1,8 +1,10 @@
 package com.vikashandloom.web;
 
 import com.vikashandloom.model.*;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
@@ -61,22 +63,9 @@ public final class Dtos {
     }
     public record TemplateRequest(@NotBlank String kind, @NotBlank String name, @NotNull Long mediaId, String maskJson, boolean active) {}
 
-    public record GenerateRequest(String label, Integer count, Instant validFrom, Instant validUntil, Integer validDays,
-                                  Integer usageMinutes) {}
-    public record UpdateUserRequest(Instant activeFrom, Instant expiresAt, Integer usageMinutes, String note, Boolean enabled) {}
-    public record ResetRequest(Boolean restartUsageWindow) {}
-
-    public record UserDto(Long id, String username, String status, boolean enabled, Instant activeFrom, Instant expiresAt,
-                          Instant effectiveExpiry, Integer usageMinutes, Instant firstLoginAt, Instant lastLoginAt,
-                          String note, Instant createdAt, Long remainingSeconds) {
-        public static UserDto of(AppUser u) {
-            Instant now = Instant.now();
-            Instant eff = u.effectiveExpiry();
-            Long rem = eff == null ? null : Math.max(0, eff.getEpochSecond() - now.getEpochSecond());
-            return new UserDto(u.getId(), u.getUsername(), u.statusAt(now), u.isEnabled(), u.getActiveFrom(), u.getExpiresAt(), eff,
-                    u.getSessionMinutes(), u.getFirstLoginAt(), u.getLastLoginAt(), u.getNote(), u.getCreatedAt(), rem);
-        }
-    }
-    /** Plain-text password is only ever returned once, at creation/reset time. */
-    public record IssuedCredential(UserDto user, String username, String password) {}
+    public record ForgotPasswordRequest(@NotBlank @Email @Size(max = 254) String email) {}
+    public record VerifyOtpRequest(@NotBlank @Email @Size(max = 254) String email, @NotBlank @Pattern(regexp = "\\d{6}", message = "must be 6 digits") String code) {}
+    public record VerifyOtpResponse(String resetToken, int expiresInMinutes) {}
+    public record ResetPasswordRequest(@NotBlank @Size(max = 200) String resetToken, @NotBlank @Size(min = 10, max = 128) String newPassword) {}
+    public record MessageResponse(String message) {}
 }

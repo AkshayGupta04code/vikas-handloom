@@ -32,6 +32,8 @@ public class AppUser {
     private Instant lastLoginAt;
     /** Start of the usage window; set on first successful login. */
     private Instant firstLoginAt;
+    /** Set when the admin changes the password from the dashboard; stops ADMIN_PASSWORD from overriding it on restart. */
+    private Instant passwordChangedAt;
 
     /** The earlier of the absolute expiry and (first login + usage minutes). */
     public Instant effectiveExpiry() {

@@ -8,7 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-/** Read-only catalogue APIs - require a valid customer or admin session. */
+/** Read-only catalogue APIs - public, no login needed. */
 @RestController
 @RequestMapping("/api")
 public class CatalogController {

@@ -41,15 +41,16 @@ public class SecurityConfig {
             .headers(h -> h.frameOptions(f -> f.deny()).contentTypeOptions(c -> {}))
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .requestMatchers("/api/auth/login", "/api/public/**", "/error").permitAll()
-                .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                .requestMatchers("/api/**").authenticated()
+                .requestMatchers("/api/auth/login", "/api/auth/admin/**", "/api/public/**", "/error").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/categories", "/api/products", "/api/products/**", "/api/search/**",
+                        "/api/filters", "/api/preview/templates", "/api/media/**").permitAll()
+                .requestMatchers("/api/admin/**", "/api/auth/**").hasRole("ADMIN")
                 .anyRequest().denyAll())
             .exceptionHandling(e -> e
                 .authenticationEntryPoint((req, res, ex) -> {
                     res.setStatus(401);
                     res.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                    res.getWriter().write("{\"error\":\"SESSION_INVALID\",\"message\":\"Session expired or access revoked. Please log in again.\"}");
+                    res.getWriter().write("{\"error\":\"SESSION_INVALID\",\"message\":\"Admin session expired. Please log in again.\"}");
                 })
                 .accessDeniedHandler((req, res, ex) -> {
                     res.setStatus(403);

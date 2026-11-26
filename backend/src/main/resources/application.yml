@@ -16,6 +16,18 @@ spring:
     multipart:
       max-file-size: 8MB
       max-request-size: 10MB
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:true}
+      mail.smtp.ssl.enable: ${MAIL_SSL:false}
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
 
 app:
   jwt-secret: ${JWT_SECRET:}            # >= 32 chars. If empty a random one is generated at startup.
@@ -25,3 +37,6 @@ app:
   cors-origins: ${CORS_ORIGINS:http://localhost:5173}
   seed-demo-data: ${SEED_DEMO_DATA:true}
   watermark-text: ${WATERMARK_TEXT:VIKAS HANDLOOM}
+  admin-email: ${ADMIN_EMAIL:}           # Only this address can receive admin password reset codes.
+  mail-from: ${MAIL_FROM:}               # Sender, e.g. "Vikas Handloom <no-reply@yourdomain.com>"
+  resend-api-key: ${RESEND_API_KEY:}     # If set, email goes through Resend (HTTPS) instead of SMTP.

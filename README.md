@@ -31,24 +31,26 @@ npm run dev        # http://localhost:5173  (proxies /api -> http://localhost:80
 ```
 
 ## 3. Admin login
-The admin account is created on first start. Username = `ADMIN_USERNAME` (default `admin`). Password = `ADMIN_PASSWORD`; if empty, a random one is **printed once** in the backend console. Setting `ADMIN_PASSWORD` later resets the admin password on next start. Open http://localhost:5173/login.
+The public website needs no account: anyone can browse the shop, categories, products and the virtual preview.
+Only the admin signs in, at `/admin/login` (not linked from the public site). The admin account is created on first start. Username = `ADMIN_USERNAME` (default `admin`). Password = `ADMIN_PASSWORD`; if empty, a random one is **printed once** in the backend console. `ADMIN_PASSWORD` keeps resetting the password on each start **until** the admin changes it from the dashboard; after that the dashboard password wins.
 
-## 4. Giving customers temporary access
-Admin dashboard -> **Customer access** -> *Generate customer credentials*: choose name/note, count, *active from*, *valid for N days* (or an exact expiry date) and an optional **usage limit in minutes counted from first login** (re-logging in never extends it). The random username/password is shown **once** (stored only as a BCrypt hash). From the same page you can **Revoke / Enable** (takes effect immediately, even for live JWTs), **Edit** dates/limits, **Reset** credentials, **Delete**, and see Active / Scheduled / Expired / Disabled status and time left.
-Customers log in at `/login`, see a countdown, and are logged out automatically when time runs out. Customers cannot extend access.
+## 4. Admin password reset (email code)
+On `/admin/login` click **Forgot password?**, or go to Admin -> **Shop settings** -> *Change admin password*. Steps: enter the admin email -> enter the 6-digit code -> set a new password (10+ characters, a letter and a number). All admin sessions are signed out afterwards.
+- Codes go only to `ADMIN_EMAIL`, are stored hashed, expire after 10 minutes, work once, allow 5 wrong tries, and can be re-sent after 60 seconds (max 5 per hour).
+- Email is sent with **Resend** when `RESEND_API_KEY` is set (HTTPS, works on Render's free plan), otherwise with SMTP (`MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`). Render's free plan blocks SMTP ports, so use Resend there. `MAIL_FROM` is the sender address (with Resend it must be on a domain you verified, or `onboarding@resend.dev` for testing, which only delivers to your own Resend account email).
 
 ## 5. Security design
 - BCrypt (strength 11) password hashes; no plain-text passwords stored.
 - JWT (HS256) with `jti`; expiry = earliest of account expiry / usage window (max 24 h per token, 8 h for admin).
 - **Every request** also checks the server-side `access_sessions` row + account state (enabled, start date, expiry), so revoke/disable/logout/expiry work instantly - not just in the frontend.
-- Roles `ADMIN` / `CUSTOMER`; `/api/admin/**` is admin-only (403 for customers); everything except login, `/api/public/**` is authenticated.
+- Only `ADMIN` accounts can log in. Catalogue, search, preview rooms and images are public (read-only `GET`); `/api/admin/**` is admin-only.
 - Secrets only via environment variables (`JWT_SECRET`, DB creds, admin password). If `JWT_SECRET` is unset a random one is generated at startup (sessions then don't survive a restart).
 - Login brute-force limiter (8 failures / 15 min per username+IP). Upload validation (real JPG/PNG only, 8 MB).
 - The token is kept in `sessionStorage` (cleared when the tab closes). This is a deliberate trade-off vs. cookies; it avoids CSRF, but any XSS bug could read it - there is no user-generated HTML in the app.
-- Run `./scripts/smoke-test.ps1 -AdminPassword <pw>` against a running backend to verify: unauthenticated 401, customer blocked from admin APIs (403), revoke kills a live JWT, logout invalidates, expired accounts rejected.
+- Run `./scripts/smoke-test.ps1 -AdminPassword <pw>` against a running backend to verify: guests can read the catalogue, guests and bad tokens are blocked from admin APIs (401), wrong OTPs and fake reset tokens are rejected, logout invalidates the admin token.
 
 ## 6. Image / screenshot protection (honest limits)
-Implemented deterrents: images are served only to logged-in users through `/api/media/{id}`, customers receive a **downscaled, watermarked** copy (originals only for admin), images are fetched as blobs (no shareable direct URLs), right-click/drag/long-press disabled on media, print hidden for previews, watermark overlay on the showroom.
+Implemented deterrents: images are served through `/api/media/{id}`, visitors receive a **downscaled, watermarked** copy (originals only for admin), images are fetched as blobs (no shareable direct URLs), right-click/drag/long-press disabled on media, print hidden for previews, watermark overlay on the showroom.
 **A website cannot prevent screenshots, screen recording, browser developer tools, or photographing the screen with another phone.** These measures only discourage casual copying.
 
 ## 7. Virtual showroom
@@ -74,4 +76,4 @@ Schema is created automatically by JPA (`ddl-auto=update`). Main tables: `app_us
 Quotas and prices change - check each provider before relying on them. Always use HTTPS in production.
 
 ## 11. Known limitations
-Showroom scenes are illustrations; room-upload compositing is basic; no online cart/checkout; no password-change UI for the admin (set `ADMIN_PASSWORD` and restart); no automated frontend tests; Google Fonts and the Google Maps embed need internet (the site works without them, with fallback fonts and a map link).
+Showroom scenes are illustrations; room-upload compositing is basic; no online cart/checkout; no automated frontend tests; Google Fonts and the Google Maps embed need internet (the site works without them, with fallback fonts and a map link).
